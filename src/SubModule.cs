@@ -23,7 +23,6 @@ namespace DarkKnightsInvasion
             {
                 starter.AddBehavior(new DarkKnightsCampaignBehavior());
 
-                // Game models: each AddModel wraps whatever model of that type was registered before it.
                 starter.AddModel(new DarkKnightsPartySizeLimitModel());
                 starter.AddModel(new DarkKnightsSiegeEventModel());
             }

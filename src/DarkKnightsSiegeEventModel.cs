@@ -1,49 +1,49 @@
 ﻿using System.Collections.Generic;
-using TaleWorlds.CampaignSystem.GameComponents;
+using DarkKnightsInvasion.Settings;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.ComponentInterfaces;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Roster;
+using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Siege;
 using TaleWorlds.Core;
 
 namespace DarkKnightsInvasion
 {
-    /// <summary>
-    /// Gives the Dark Knights a head start at a siege so Galend falls before Vlandia's relief armies arrive:
-    ///  1) their camp starts with ready-made siege engines (no waiting for carpenters), and
-    ///  2) whatever still has to be built is built much faster.
-    /// Sieges led by anyone else are untouched.
-    /// </summary>
-    public class DarkKnightsSiegeEventModel : DefaultSiegeEventModel
+    public class DarkKnightsSiegeEventModel : SiegeEventModel
     {
-        // TEST VALUE: how many times faster the Dark Knights build siege equipment and finish siege preparations.
-        private const float ConstructionSpeedMultiplier = 20f;
+        private static bool BonusActiveFor(BesiegerCamp camp)
+        {
+            DarkKnightsCampaignBehavior behavior = DarkKnightsCampaignBehavior.Instance;
+            return behavior != null && behavior.InvasionPhaseActive && DarkKnightsHelper.IsDarkKnightsSiegeCamp(camp);
+        }
 
         public override IEnumerable<SiegeEngineType> GetPrebuiltSiegeEnginesOfSiegeCamp(BesiegerCamp camp)
         {
-            // Start from the game's own list (it may already hold e.g. a Ballista from a perk).
-            List<SiegeEngineType> engines = new List<SiegeEngineType>(base.GetPrebuiltSiegeEnginesOfSiegeCamp(camp));
-
-            if (DarkKnightsHelper.IsDarkKnightsSiegeCamp(camp))
+            IEnumerable<SiegeEngineType> baseEngines = BaseModel.GetPrebuiltSiegeEnginesOfSiegeCamp(camp);
+            if (!DarkKnightsSettings.Current.PrebuiltSiegeEngines || !BonusActiveFor(camp))
             {
-                // One of each category the siege AI looks at before it dares to assault:
-                // melee (ram + tower) and ranged (trebuchet + onager + ballista).
-                AddOnce(engines, DefaultSiegeEngineTypes.Ram);
-                AddOnce(engines, DefaultSiegeEngineTypes.SiegeTower);
-                AddOnce(engines, DefaultSiegeEngineTypes.Trebuchet);
-                AddOnce(engines, DefaultSiegeEngineTypes.Onager);
-                AddOnce(engines, DefaultSiegeEngineTypes.Ballista);
+                return baseEngines;
             }
 
+            List<SiegeEngineType> engines = new List<SiegeEngineType>(baseEngines);
+            AddOnce(engines, DefaultSiegeEngineTypes.Ram);
+            AddOnce(engines, DefaultSiegeEngineTypes.SiegeTower);
+            AddOnce(engines, DefaultSiegeEngineTypes.Trebuchet);
+            AddOnce(engines, DefaultSiegeEngineTypes.Onager);
+            AddOnce(engines, DefaultSiegeEngineTypes.Ballista);
             return engines;
         }
 
         public override float GetConstructionProgressPerHour(SiegeEngineType type, SiegeEvent siegeEvent, ISiegeEventSide side)
         {
-            float progress = base.GetConstructionProgressPerHour(type, siegeEvent, side);
+            float progress = BaseModel.GetConstructionProgressPerHour(type, siegeEvent, side);
 
-            if (side.BattleSide == BattleSideEnum.Attacker
+            if (side != null && side.BattleSide == BattleSideEnum.Attacker
                 && siegeEvent != null
-                && DarkKnightsHelper.IsDarkKnightsSiegeCamp(siegeEvent.BesiegerCamp))
+                && BonusActiveFor(siegeEvent.BesiegerCamp))
             {
-                progress *= ConstructionSpeedMultiplier;
+                progress *= DarkKnightsSettings.Current.SiegeBuildSpeedMultiplier;
             }
 
             return progress;
@@ -56,5 +56,68 @@ namespace DarkKnightsInvasion
                 list.Add(type);
             }
         }
+
+        public override int GetSiegeEngineDestructionCasualties(SiegeEvent siegeEvent, BattleSideEnum side, SiegeEngineType destroyedSiegeEngine)
+            => BaseModel.GetSiegeEngineDestructionCasualties(siegeEvent, side, destroyedSiegeEngine);
+
+        public override float GetCasualtyChance(MobileParty siegeParty, SiegeEvent siegeEvent, BattleSideEnum side)
+            => BaseModel.GetCasualtyChance(siegeParty, siegeEvent, side);
+
+        public override int GetColleteralDamageCasualties(SiegeEngineType attackerSiegeEngine, MobileParty attackerParty)
+            => BaseModel.GetColleteralDamageCasualties(attackerSiegeEngine, attackerParty);
+
+        public override float GetSiegeEngineHitChance(SiegeEngineType siegeEngineType, BattleSideEnum battleSide, SiegeBombardTargets target, Town town)
+            => BaseModel.GetSiegeEngineHitChance(siegeEngineType, battleSide, target, town);
+
+        public override string GetSiegeEngineMapPrefabName(SiegeEngineType siegeEngineType, int wallLevel, BattleSideEnum side)
+            => BaseModel.GetSiegeEngineMapPrefabName(siegeEngineType, wallLevel, side);
+
+        public override string GetSiegeEngineMapProjectilePrefabName(SiegeEngineType siegeEngineType)
+            => BaseModel.GetSiegeEngineMapProjectilePrefabName(siegeEngineType);
+
+        public override string GetSiegeEngineMapReloadAnimationName(SiegeEngineType siegeEngineType, BattleSideEnum side)
+            => BaseModel.GetSiegeEngineMapReloadAnimationName(siegeEngineType, side);
+
+        public override string GetSiegeEngineMapFireAnimationName(SiegeEngineType siegeEngineType, BattleSideEnum side)
+            => BaseModel.GetSiegeEngineMapFireAnimationName(siegeEngineType, side);
+
+        public override sbyte GetSiegeEngineMapProjectileBoneIndex(SiegeEngineType siegeEngineType, BattleSideEnum side)
+            => BaseModel.GetSiegeEngineMapProjectileBoneIndex(siegeEngineType, side);
+
+        public override float GetSiegeStrategyScore(SiegeEvent siege, BattleSideEnum side, SiegeStrategy strategy)
+            => BaseModel.GetSiegeStrategyScore(siege, side, strategy);
+
+        public override MobileParty GetEffectiveSiegePartyForSide(SiegeEvent siegeEvent, BattleSideEnum side)
+            => BaseModel.GetEffectiveSiegePartyForSide(siegeEvent, side);
+
+        public override float GetAvailableManDayPower(ISiegeEventSide side)
+            => BaseModel.GetAvailableManDayPower(side);
+
+        public override IEnumerable<SiegeEngineType> GetAvailableAttackerRangedSiegeEngines(PartyBase party)
+            => BaseModel.GetAvailableAttackerRangedSiegeEngines(party);
+
+        public override IEnumerable<SiegeEngineType> GetAvailableDefenderSiegeEngines(PartyBase party)
+            => BaseModel.GetAvailableDefenderSiegeEngines(party);
+
+        public override IEnumerable<SiegeEngineType> GetAvailableAttackerRamSiegeEngines(PartyBase party)
+            => BaseModel.GetAvailableAttackerRamSiegeEngines(party);
+
+        public override IEnumerable<SiegeEngineType> GetAvailableAttackerTowerSiegeEngines(PartyBase party)
+            => BaseModel.GetAvailableAttackerTowerSiegeEngines(party);
+
+        public override IEnumerable<SiegeEngineType> GetPrebuiltSiegeEnginesOfSettlement(Settlement settlement)
+            => BaseModel.GetPrebuiltSiegeEnginesOfSettlement(settlement);
+
+        public override float GetSiegeEngineHitPoints(SiegeEvent siegeEvent, SiegeEngineType siegeEngine, BattleSideEnum battleSide)
+            => BaseModel.GetSiegeEngineHitPoints(siegeEvent, siegeEngine, battleSide);
+
+        public override int GetRangedSiegeEngineReloadTime(SiegeEvent siegeEvent, BattleSideEnum side, SiegeEngineType siegeEngine)
+            => BaseModel.GetRangedSiegeEngineReloadTime(siegeEvent, side, siegeEngine);
+
+        public override float GetSiegeEngineDamage(SiegeEvent siegeEvent, BattleSideEnum battleSide, SiegeEngineType siegeEngine, SiegeBombardTargets target)
+            => BaseModel.GetSiegeEngineDamage(siegeEvent, battleSide, siegeEngine, target);
+
+        public override FlattenedTroopRoster GetPriorityTroopsForSallyOutAmbush()
+            => BaseModel.GetPriorityTroopsForSallyOutAmbush();
     }
 }

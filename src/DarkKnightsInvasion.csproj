@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
@@ -6,20 +6,31 @@
     <LangVersion>9.0</LangVersion>
     <AssemblyName>DarkKnightsInvasion</AssemblyName>
     <RootNamespace>DarkKnightsInvasion</RootNamespace>
-    <Version>0.0.1</Version>
+    <Version>0.1.0</Version>
     <GameFolder>$(MSBuildProjectDirectory)\..\..\..</GameFolder>
+    <GameVersion>1.5.7.125802</GameVersion>
     <OutputPath>..\bin\Win64_Shipping_Client\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateDependencyFile>false</GenerateDependencyFile>
+    <HasGameFolder Condition="Exists('$(GameFolder)\bin\Win64_Shipping_Client\TaleWorlds.CampaignSystem.dll')">true</HasGameFolder>
   </PropertyGroup>
 
-  <ItemGroup>
+  <ItemGroup Condition="'$(HasGameFolder)' == 'true'">
     <Reference Include="$(GameFolder)\bin\Win64_Shipping_Client\TaleWorlds.*.dll" Exclude="$(GameFolder)\bin\Win64_Shipping_Client\TaleWorlds.Native.dll">
       <Private>false</Private>
     </Reference>
     <Reference Include="$(GameFolder)\Modules\SandBox\bin\Win64_Shipping_Client\SandBox.dll">
       <Private>false</Private>
     </Reference>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(HasGameFolder)' != 'true'">
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.Core" Version="$(GameVersion)" PrivateAssets="all" />
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.Sandbox" Version="$(GameVersion)" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Bannerlord.MCM" Version="5.13.1" PrivateAssets="all" IncludeAssets="compile" />
   </ItemGroup>
 
 </Project>
