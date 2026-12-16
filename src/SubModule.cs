@@ -21,6 +21,8 @@ namespace DarkKnightsInvasion
 
             if (game.GameType is Campaign && gameStarterObject is CampaignGameStarter starter)
             {
+                // The invasion itself: trigger, first-target lock, reinforcements, end of the invasion.
+                // Settings live in the Mod Options (MCM) menu: see Settings/DarkKnightsSettings.cs.
                 starter.AddBehavior(new DarkKnightsCampaignBehavior());
 
                 // Game models: each AddModel wraps whatever model of that type was registered before it.
